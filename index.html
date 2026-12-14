@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Casa Paralela — Ingressos</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #141b2d;
+      --border: #24304a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --green-dark: #052e16;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #172038 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 14px;
+    }
+    .card {
+      width: 100%;
+      max-width: 450px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px 22px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+    }
+    .brand {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 5px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.45rem; line-height: 1.25; }
+    .sub { color: var(--muted); font-size: 0.92rem; margin: 0 0 14px; }
+    .preco-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .preco { font-size: 1.25rem; color: var(--accent); font-weight: 800; }
+    .badge-lote {
+      font-size: 0.78rem;
+      color: #fde047;
+      background: rgba(250, 204, 21, 0.12);
+      padding: 4px 10px;
+      border-radius: 8px;
+      display: none;
+    }
+    label { display: block; font-size: 0.84rem; color: #cbd5e1; margin: 12px 0 5px; font-weight: 600; }
+    input, select {
+      width: 100%;
+      padding: 12px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0b1120;
+      color: #fff;
+      font-size: 1rem;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .total-box {
+      margin: 18px 0 16px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: #0b1120;
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 1.12rem;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: var(--green);
+      color: var(--green-dark);
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.99); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sec {
+      margin-top: 12px;
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+    }
+    .alerta {
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .alerta-erro { background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
+    .alerta-aviso { background: #713f12; color: #fef08a; border: 1px solid #eab308; }
+    .ticket {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+      margin-top: 16px;
+      page-break-inside: avoid;
+    }
+    .ticket-brand { font-size: 0.72rem; font-weight: 800; letter-spacing: 2px; color: #0284c7; text-transform: uppercase; }
+    .ticket-event { font-size: 1.05rem; font-weight: 800; margin: 4px 0 2px; }
+    .ticket-meta { font-size: 0.85rem; color: #475569; margin-bottom: 8px; }
+    .ticket img { width: 220px; height: 220px; display: block; margin: 10px auto; }
+    .code {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      background: #f1f5f9;
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+    .foot { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 14px; line-height: 1.4; }
+    @media print {
+      body { background: #fff; color: #000; padding: 0; }
+      .card { box-shadow: none; border: none; background: #fff; color: #000; max-width: 100%; }
+      button, .foot, #statusSub { display: none !important; }
+      .ticket { border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div id="avisoConfig" class="alerta alerta-aviso"></div>
+    <div id="erroBox" class="alerta alerta-erro"></div>
+
+    <!-- TELA DE COMPRA -->
+    <div id="viewCompra">
+      <div class="brand" id="nomeCasa">CASA PARALELA</div>
+      <h1 id="nomeEvento">Carregando evento...</h1>
+      <p class="sub" id="dataLocal"></p>
+
+      <div class="preco-row">
+        <div class="preco" id="precoUnitario">--</div>
+        <div class="badge-lote" id="badgeRestantes"></div>
+      </div>
+
+      <form id="formCompra">
+        <label for="nome">Nome completo</label>
+        <input type="text" id="nome" required placeholder="Nome que aparecerá no ingresso" autocomplete="name" />
+
+        <label for="email">E-mail (você receberá o QR Code aqui)</label>
+        <input type="email" id="email" required placeholder="seu@email.com" autocomplete="email" />
+
+        <label for="whatsapp">WhatsApp (com DDD)</label>
+        <input type="tel" id="whatsapp" required placeholder="53999999999" inputmode="tel" autocomplete="tel" />
+
+        <label for="quantidade">Quantidade de ingressos</label>
+        <select id="quantidade">
+          <option value="1">1 ingresso</option>
+          <option value="2">2 ingressos</option>
+          <option value="3">3 ingressos</option>
+          <option value="4">4 ingressos</option>
+          <option value="5">5 ingressos</option>
+        </select>
+
+        <div class="total-box">
+          <span>Total a pagar</span>
+          <span id="valorTotal">R$ 0,00</span>
+        </div>
+
+        <button type="submit" id="btnPagar">Pagar com Pix ou Cartão</button>
+      </form>
+
+      <p class="foot">
+        Venda direta <b>Casa Paralela</b> — sem taxas abusivas de bilheteria.<br />
+        Pagamento processado em ambiente seguro pelo Mercado Pago.
+      </p>
+    </div>
+
+    <!-- TELA DE INGRESSO PÓS-PAGAMENTO -->
+    <div id="viewIngresso" style="display:none;">
+      <div class="brand" id="nomeCasaTicket">CASA PARALELA</div>
+      <h1 id="statusTitulo">Validando pagamento...</h1>
+      <p class="sub" id="statusSub">Aguarde um instante enquanto emitimos seu QR Code exclusivo.</p>
+      <div id="listaIngressos"></div>
+
+      <button id="btnImprimir" class="btn-sec" style="display:none;" onclick="window.print()">Salvar PDF / Imprimir Ingresso</button>
+      <button id="btnRechecar" style="display:none;margin-top:14px;background:#38bdf8;color:#082f49;">Já paguei, atualizar agora</button>
+      <button id="btnNovaCompra" class="btn-sec" style="display:none;" onclick="window.location.href = window.location.pathname">Comprar outro ingresso</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // >>> COLE AQUI A URL /exec DA SUA IMPLANTAÇÃO DO GOOGLE APPS SCRIPT <<<
+    // =========================================================================
+    const API_URL = "https://script.google.com/macros/s/AKfycbyKKybJqZxOGw-LOuLcYcxV_rA6UrRLuve2CTinyrQvsYK9BjHOybYy-m4R7A1xuF8/exec";
+
+    let valorUnit = 0;
+
+    function brl(v) {
+      return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function mostrarErro(msg) {
+      const el = document.getElementById("erroBox");
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+
+    function limparErro() {
+      document.getElementById("erroBox").style.display = "none";
+    }
+
+    function checarConfigApi() {
+      if (!API_URL || API_URL.indexOf("http") !== 0) {
+        const aviso = document.getElementById("avisoConfig");
+        aviso.innerHTML = "<b>Configuração pendente:</b> abra o arquivo <code>index.html</code> e substitua <code>COLE_SUA_URL_DO_APPS_SCRIPT_AQUI</code> pela URL <code>/exec</code> do seu Google Apps Script.";
+        aviso.style.display = "block";
+        document.getElementById("btnPagar").disabled = true;
+        return false;
+      }
+      return true;
+    }
+
+    async function postApi(payload) {
+      // text/plain evita preflight CORS OPTIONS (que o Google Apps Script não suporta)
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    function atualizarTotal() {
+      const q = Number(document.getElementById("quantidade").value);
+      document.getElementById("valorTotal").textContent = brl(valorUnit * q);
+    }
+
+    async function carregarEvento() {
+      if (!checarConfigApi()) return;
+
+      try {
+        const res = await fetch(API_URL + "?action=config");
+        const data = await res.json();
+
+        valorUnit = Number(data.valorIngresso || 0);
+        document.getElementById("nomeCasa").textContent = data.nomeCasa || "Casa Paralela";
+        document.getElementById("nomeEvento").textContent = data.nomeEvento || "Evento";
+        document.getElementById("dataLocal").textContent = data.dataLocal || "";
+        document.getElementById("precoUnitario").textContent = brl(valorUnit) + " / ingresso";
+        document.title = (data.nomeCasa || "Casa Paralela") + " — " + (data.nomeEvento || "Ingressos");
+
+        if (data.esgotado) {
+          document.getElementById("btnPagar").disabled = true;
+          document.getElementById("btnPagar").textContent = "Ingressos Esgotados";
+          const b = document.getElementById("badgeRestantes");
+          b.textContent = "Esgotado";
+          b.style.display = "inline-block";
+        } else if (data.restantes !== null && data.restantes <= 25) {
+          const b = document.getElementById("badgeRestantes");
+          b.textContent = "Últimos " + data.restantes + " ingressos";
+          b.style.display = "inline-block";
+        }
+
+        atualizarTotal();
+      } catch (e) {
+        mostrarErro("Não foi possível carregar os dados do evento. Verifique a URL do Apps Script e a permissão 'Qualquer pessoa'.");
+      }
+    }
+
+    document.getElementById("quantidade").addEventListener("change", atualizarTotal);
+
+    document.getElementById("formCompra").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      limparErro();
+
+      const btn = document.getElementById("btnPagar");
+      btn.disabled = true;
+      btn.textContent = "Gerando pagamento seguro...";
+
+      try {
+        const data = await postApi({
+          action: "criar_pedido",
+          nome: document.getElementById("nome").value,
+          email: document.getElementById("email").value,
+          whatsapp: document.getElementById("whatsapp").value,
+          quantidade: document.getElementById("quantidade").value
+        });
+
+        if (!data.ok) throw new Error(data.erro || "Erro ao iniciar o pagamento.");
+        window.location.href = data.init_point;
+      } catch (err) {
+        mostrarErro(err.message);
+        btn.disabled = false;
+        btn.textContent = "Pagar com Pix ou Cartão";
+      }
+    });
+
+    async function verificarRetornoPagamento(paymentId) {
+      if (!checarConfigApi()) return;
+
+      document.getElementById("viewCompra").style.display = "none";
+      document.getElementById("viewIngresso").style.display = "block";
+      limparErro();
+
+      try {
+        const data = await postApi({ action: "confirmar_retorno", payment_id: paymentId });
+
+        if (data.ok && data.ingressos) {
+          document.getElementById("nomeCasaTicket").textContent = data.nomeCasa || "Casa Paralela";
+          document.getElementById("statusTitulo").textContent = "Ingresso Confirmado!";
+          document.getElementById("statusSub").textContent =
+            "Tire um print abaixo ou salve em PDF. Também enviamos uma cópia com o QR Code para o seu e-mail.";
+          document.getElementById("btnRechecar").style.display = "none";
+          document.getElementById("btnImprimir").style.display = "block";
+          document.getElementById("btnNovaCompra").style.display = "block";
+
+          const container = document.getElementById("listaIngressos");
+          container.innerHTML = "";
+          data.ingressos.forEach((ing, i) => {
+            container.innerHTML += `
+              <div class="ticket">
+                <div class="ticket-brand">${data.nomeCasa || "Casa Paralela"}</div>
+                <div class="ticket-event">${data.nomeEvento}</div>
+                <div class="ticket-meta">${data.dataLocal ? data.dataLocal + " • " : ""}${ing.nome} (#${i + 1})</div>
+                <img src="${ing.qrUrl}" alt="QR Code do Ingresso" />
+                <div class="code">${ing.codigo}</div>
+              </div>`;
+          });
+        } else {
+          document.getElementById("statusTitulo").textContent = "Aguardando confirmação";
+          document.getElementById("statusSub").textContent =
+            data.mensagem || "Se você pagou via Pix, aguarde alguns segundos e clique no botão abaixo.";
+          document.getElementById("btnRechecar").style.display = "block";
+        }
+      } catch (e) {
+        mostrarErro("Erro de comunicação ao validar o pagamento. Clique em atualizar para tentar novamente.");
+        document.getElementById("btnRechecar").style.display = "block";
+      }
+    }
+
+    // Inicialização
+    const params = new URLSearchParams(window.location.search);
+    const paymentId = params.get("payment_id") || params.get("collection_id");
+
+    if (params.get("erro")) {
+      mostrarErro("O pagamento não foi concluído. Você pode tentar novamente abaixo.");
+      carregarEvento();
+    } else if (paymentId && paymentId !== "null") {
+      verificarRetornoPagamento(paymentId);
+      document.getElementById("btnRechecar").onclick = () => verificarRetornoPagamento(paymentId);
+    } else {
+      carregarEvento();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Casa Paralela — Portaria</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body {
+      margin: 0;
+      background: #09090b;
+      color: #fafafa;
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .wrap { width: 100%; max-width: 440px; }
+    .header { text-align: center; margin: 4px 0 14px; }
+    .brand {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #38bdf8;
+      margin-bottom: 4px;
+    }
+    h1 { font-size: 1.25rem; margin: 0; }
+    .stats-bar {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      background: #18181b;
+      border: 1px solid #27272a;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+    }
+    .stats-count { font-weight: 800; color: #38bdf8; }
+    .btn-mini {
+      width: auto;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      background: #27272a;
+      color: #e4e4e7;
+      border-radius: 8px;
+    }
+    .box { background: #18181b; border: 1px solid #27272a; border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #3f3f46;
+      background: #09090b;
+      color: #fff;
+      font-size: 1rem;
+      margin-bottom: 10px;
+    }
+    button {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      background: #3b82f6;
+      color: #fff;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; }
+    #reader { width: 100%; border-radius: 12px; overflow: hidden; background: #000; }
+    .resultado { display: none; border-radius: 14px; padding: 22px 18px; text-align: center; margin-bottom: 14px; }
+    .ok { background: #14532d; border: 2px solid #22c55e; }
+    .bad { background: #7f1d1d; border: 2px solid #ef4444; }
+    .wait { background: #27272a; border: 2px solid #52525b; }
+    .resultado h2 { margin: 0 0 8px; font-size: 1.55rem; }
+    .resultado p { margin: 4px 0; font-size: 1rem; }
+    .btn-next { margin-top: 16px; background: #fafafa; color: #09090b; font-weight: 800; }
+    .aviso { background: #713f12; color: #fef08a; border: 1px solid #eab308; padding: 12px; border-radius: 10px; margin-bottom: 12px; font-size: 0.88rem; display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="brand" id="nomeCasa">CASA PARALELA</div>
+      <h1 id="tituloEvento">Portaria — Leitor de Ingressos</h1>
+    </div>
+
+    <div id="avisoConfig" class="aviso"></div>
+
+    <!-- BARRA DE STATUS -->
+    <div id="statsBar" class="stats-bar">
+      <div>Check-ins: <span id="statsCount" class="stats-count">0 / 0</span></div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn-mini" id="btnAtualizarStats">Atualizar</button>
+        <button class="btn-mini" id="btnSair">Sair</button>
+      </div>
+    </div>
+
+    <!-- LOGIN POR PIN -->
+    <div id="viewPin" class="box">
+      <p style="margin-top:0;color:#a1a1aa;font-size:0.92rem;">Digite o PIN da portaria definido na aba <b>Config</b>:</p>
+      <input type="password" id="pinInput" placeholder="PIN (ex: 1234)" inputmode="numeric" />
+      <button id="btnEntrar">Entrar e Abrir Câmera</button>
+    </div>
+
+    <!-- SCANNER ATIVO -->
+    <div id="viewScanner" style="display:none;">
+      <div id="resBox" class="resultado">
+        <h2 id="resTitulo"></h2>
+        <p id="resNome"></p>
+        <p id="resDetalhe" style="opacity:0.85;font-size:0.9rem;"></p>
+        <button class="btn-next" id="btnProximo">Ler Próximo Ingresso</button>
+      </div>
+
+      <div class="box" style="padding:12px;">
+        <div id="reader"></div>
+      </div>
+
+      <div class="box">
+        <p style="margin:0 0 8px;font-size:0.85rem;color:#a1a1aa;">Conferência manual (caso a tela do cliente esteja danificada):</p>
+        <input type="text" id="codigoManual" placeholder="Ex: CP-A1B2C3D4" style="text-transform:uppercase;" />
+        <button id="btnValidarManual" style="background:#3f3f46;">Validar Código Digitado</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // >>> COLE AQUI A MESMA URL /exec DO GOOGLE APPS SCRIPT <<<
+    // =========================================================================
+    const API_URL = "https://script.google.com/macros/s/AKfycbyKKybJqZxOGw-LOuLcYcxV_rA6UrRLuve2CTinyrQvsYK9BjHOybYy-m4R7A1xuF8/exec";
+
+    let pinAtual = sessionStorage.getItem("cp_pin_portaria") || "";
+    let scanner = null;
+    let processando = false;
+
+    function checarConfigApi() {
+      if (!API_URL || API_URL.indexOf("http") !== 0) {
+        const aviso = document.getElementById("avisoConfig");
+        aviso.innerHTML = "<b>Configuração pendente:</b> edite o arquivo <code>portaria.html</code> e cole a URL <code>/exec</code> do seu Google Apps Script.";
+        aviso.style.display = "block";
+        document.getElementById("btnEntrar").disabled = true;
+        return false;
+      }
+      return true;
+    }
+
+    async function postApi(payload) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    function feedbackAudioEVibracao(sucesso) {
+      try {
+        if (navigator.vibrate) navigator.vibrate(sucesso ? 120 : [180, 80, 180]);
+      } catch (e) {}
+
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = sucesso ? "sine" : "sawtooth";
+        osc.frequency.value = sucesso ? 920 : 210;
+        gain.gain.value = 0.25;
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, sucesso ? 180 : 420);
+      } catch (e) {}
+    }
+
+    function atualizarContador(checkin, total) {
+      if (typeof checkin === "number" && typeof total === "number") {
+        document.getElementById("statsCount").textContent = checkin + " / " + total;
+      }
+    }
+
+    async function carregarResumoEEntrar(pin) {
+      const btn = document.getElementById("btnEntrar");
+      btn.disabled = true;
+      btn.textContent = "Verificando PIN...";
+
+      try {
+        const data = await postApi({ action: "resumo_portaria", pin: pin });
+        if (!data.ok) {
+          sessionStorage.removeItem("cp_pin_portaria");
+          alert(data.mensagem || "PIN incorreto.");
+          btn.disabled = false;
+          btn.textContent = "Entrar e Abrir Câmera";
+          return;
+        }
+
+        pinAtual = pin;
+        sessionStorage.setItem("cp_pin_portaria", pinAtual);
+        document.getElementById("nomeCasa").textContent = data.nomeCasa || "Casa Paralela";
+        document.getElementById("tituloEvento").textContent = data.nomeEvento || "Portaria";
+        atualizarContador(data.totalCheckin, data.totalEmitidos);
+
+        document.getElementById("viewPin").style.display = "none";
+        document.getElementById("statsBar").style.display = "flex";
+        document.getElementById("viewScanner").style.display = "block";
+        iniciarCamera();
+      } catch (err) {
+        alert("Erro ao conectar na planilha. Verifique sua internet e a URL /exec.");
+        btn.disabled = false;
+        btn.textContent = "Entrar e Abrir Câmera";
+      }
+    }
+
+    async function iniciarCamera() {
+      if (scanner) return;
+      scanner = new Html5Qrcode("reader");
+      try {
+        await scanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 240, height: 240 } },
+          (decodedText) => validarCodigo(decodedText)
+        );
+      } catch (err) {
+        alert("Câmera indisponível. Abra este link diretamente no Chrome ou Safari (em HTTPS) ou use a conferência manual abaixo.");
+      }
+    }
+
+    async function validarCodigo(codigo) {
+      if (processando) return;
+      processando = true;
+      if (scanner) { try { scanner.pause(true); } catch (e) {} }
+
+      const box = document.getElementById("resBox");
+      box.className = "resultado wait";
+      box.style.display = "block";
+      document.getElementById("resTitulo").textContent = "Verificando...";
+      document.getElementById("resNome").textContent = codigo;
+      document.getElementById("resDetalhe").textContent = "";
+
+      try {
+        const data = await postApi({ action: "validar_ingresso", codigo: codigo, pin: pinAtual });
+        atualizarContador(data.totalCheckin, data.totalEmitidos);
+
+        if (data.status === "LIBERADO") {
+          box.className = "resultado ok";
+          document.getElementById("resTitulo").textContent = "ENTRADA LIBERADA";
+          document.getElementById("resNome").textContent = data.nome;
+          document.getElementById("resDetalhe").textContent = data.codigo + " • " + data.horario;
+          feedbackAudioEVibracao(true);
+        } else if (data.status === "JA_UTILIZADO") {
+          box.className = "resultado bad";
+          document.getElementById("resTitulo").textContent = "JÁ UTILIZADO!";
+          document.getElementById("resNome").textContent = data.nome;
+          document.getElementById("resDetalhe").textContent = "Validado antes em: " + data.horario;
+          feedbackAudioEVibracao(false);
+        } else if (data.status === "PIN_INVALIDO") {
+          sessionStorage.removeItem("cp_pin_portaria");
+          alert("PIN alterado ou incorreto. Faça login novamente.");
+          location.reload();
+        } else {
+          box.className = "resultado bad";
+          document.getElementById("resTitulo").textContent = "INGRESSO INVÁLIDO";
+          document.getElementById("resNome").textContent = codigo;
+          document.getElementById("resDetalhe").textContent = data.mensagem || "Código não encontrado.";
+          feedbackAudioEVibracao(false);
+        }
+      } catch (err) {
+        box.className = "resultado bad";
+        document.getElementById("resTitulo").textContent = "ERRO DE CONEXÃO";
+        document.getElementById("resNome").textContent = "Sem resposta do servidor.";
+        document.getElementById("resDetalhe").textContent = "Verifique o 4G/Wi-Fi e tente novamente.";
+        feedbackAudioEVibracao(false);
+      }
+    }
+
+    document.getElementById("btnEntrar").onclick = () => {
+      const pin = document.getElementById("pinInput").value.trim();
+      if (!pin) return alert("Informe o PIN da portaria.");
+      carregarResumoEEntrar(pin);
+    };
+
+    document.getElementById("pinInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") document.getElementById("btnEntrar").click();
+    });
+
+    document.getElementById("btnProximo").onclick = () => {
+      document.getElementById("resBox").style.display = "none";
+      document.getElementById("codigoManual").value = "";
+      processando = false;
+      if (scanner) { try { scanner.resume(); } catch (e) {} }
+    };
+
+    document.getElementById("btnValidarManual").onclick = () => {
+      const cod = document.getElementById("codigoManual").value.trim();
+      if (cod) validarCodigo(cod);
+    };
+
+    document.getElementById("btnAtualizarStats").onclick = async () => {
+      try {
+        const data = await postApi({ action: "resumo_portaria", pin: pinAtual });
+        if (data.ok) atualizarContador(data.totalCheckin, data.totalEmitidos);
+      } catch (e) {}
+    };
+
+    document.getElementById("btnSair").onclick = () => {
+      sessionStorage.removeItem("cp_pin_portaria");
+      location.reload();
+    };
+
+    if (checarConfigApi() && pinAtual) {
+      carregarResumoEEntrar(pinAtual);
+    }
+  </script>
+</body>
+</html>
